@@ -84,7 +84,19 @@ printf "  %-24s : %s\n" "dhcpcd"             "$(svc_state dhcpcd || echo inativo
 printf "  %-24s : %s\n" "led-ready.service"  "$(svc_state led-ready.service || echo inativo)"
 printf "  %-24s : %s\n" "wifi-watchdog.timer" "$(svc_state wifi-watchdog.timer || echo inativo)"
 
-# 8) LED (GPIO) — tenta gpioget; se ocupado, indica ocupado
+# 8) Encaminhamento IPv4
+echo
+echo "🌐 CONFIGURAÇÃO DE ROTEAMENTO IPv4:"
+IPFWD=$(cat /proc/sys/net/ipv4/ip_forward 2>/dev/null || echo "0")
+if [ "$IPFWD" = "1" ]; then
+  echo "  ✅ Encaminhamento de pacotes IPv4: ativado (net.ipv4.ip_forward=1)"
+else
+  echo "  ⚠️ Encaminhamento de pacotes IPv4: DESATIVADO!"
+  echo "     → O sistema não roteará tráfego entre wlan0 e eth0."
+  echo "       Para corrigir: sudo sysctl -w net.ipv4.ip_forward=1"
+fi
+
+# 9) LED (GPIO)
 echo
 echo "💡 LED (GPIO${PIN}) — estado lógico e serviço:"
 led_service="$(svc_state led-ready.service || true)"
@@ -105,7 +117,6 @@ if command -v gpioget >/dev/null 2>&1; then
       led_level="ocupado"
       led_note="(reservado por serviço)"
     else
-      # Fallback: modo posicional antigo
       if out2=$(gpioget "$CHIP" "$PIN" 2>&1); then
         case "$out2" in
           0) led_level="0 (baixo)";;
@@ -125,7 +136,7 @@ fi
 printf "  %-24s : %s\n" "led-ready.service" "$led_service"
 printf "  %-24s : %s %s\n" "nível GPIO" "$led_level" "$led_note"
 
-# 9) Conectividade
+# 10) Conectividade
 echo
 echo "🌍 TESTE DE CONECTIVIDADE:"
 if ping -c1 -W2 1.1.1.1 >/dev/null 2>&1; then
@@ -134,7 +145,7 @@ else
   echo "  ⚠️  Ping 1.1.1.1 falhou"
 fi
 
-# 10) Sistema
+# 11) Sistema
 echo
 echo "🧩 VERSÕES E SISTEMA:"
 printf "  %-8s: %s\n" "Sistema" "$(grep -hs PRETTY_NAME /etc/os-release | cut -d= -f2- | tr -d '"')"

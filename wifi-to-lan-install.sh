@@ -70,6 +70,10 @@ iptables -A FORWARD -i "$WIFI_IF" -o "$LAN_IF" -m state --state ESTABLISHED,RELA
 netfilter-persistent save >/dev/null 2>&1 || true
 netfilter-persistent reload >/dev/null 2>&1 || true
 echo " - NAT ativo em $WIFI_IF <- $LAN_IF"
+# Garantir encaminhamento IPv4 ativo (runtime + persistente)
+sudo sysctl -w net.ipv4.ip_forward=1 >/dev/null
+echo "net.ipv4.ip_forward=1" | sudo tee /etc/sysctl.d/99-ipforward.conf >/dev/null
+
 
 echo "[6/9] DHCP (dnsmasq) na LAN..."
 mkdir -p /etc/dnsmasq.d
